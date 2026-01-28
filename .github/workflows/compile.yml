@@ -1,0 +1,37 @@
+name: Compile LaTeX to PDF
+
+on:
+  repository_dispatch:
+    types: [compile-latex]
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create LaTeX file
+        run: |
+          echo "${{ github.event.client_payload.content }}" | base64 -d > document.tex
+
+      - name: Compile LaTeX
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: document.tex
+
+      - name: Upload PDF as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-pdf
+          path: document.pdf
+          retention-days: 7
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: pdf-${{ github.run_number }}
+          files: document.pdf
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
